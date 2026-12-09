@@ -1,0 +1,41 @@
+: main
+	v8 := 0x00
+	v9 := 0x00
+	loop
+		v0 := random 0b11111111
+		v1 := random 0b11111111
+		v2 := random 0b11111111
+		v3 := random 0b11111111
+		v4 := random 0b11111111
+		v5 := random 0b11111111
+		v6 := random 0b11111111
+		v7 := random 0b11111111
+		i := label-1
+		save v7
+		i := label-1
+		sprite v8 v9 0x08
+		v8 += 0x08
+		vF := 0x40
+		vF =- v8
+		if vF != 0x00 then
+		v9 += 0x08
+		vF := 0x40
+		vF =- v8
+		if vF != 0x00 then
+		v8 := 0x00
+		vF := 0x20
+		vF =- v9
+		if vF != 0x00 then
+		v9 := 0x00
+	again
+
+: label-1
+	0x00
+	0x00
+	0x00
+	0x00
+	0x00
+	0x00
+	0x00
+	0x00
+
