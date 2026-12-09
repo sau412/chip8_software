@@ -1,0 +1,152 @@
+:alias counter1 va
+:alias counter2 vb
+
+: main
+	show_instruction
+	show_counter
+  loop
+    v0 := OCTO_KEY_1 if v0 key then inc_counter
+    v0 := OCTO_KEY_2 if v0 key then inc_counter
+    v0 := OCTO_KEY_3 if v0 key then inc_counter
+    v0 := OCTO_KEY_4 if v0 key then inc_counter
+    v0 := OCTO_KEY_Q if v0 key then inc_counter
+    v0 := OCTO_KEY_W if v0 key then inc_counter
+    v0 := OCTO_KEY_E if v0 key then inc_counter
+    v0 := OCTO_KEY_R if v0 key then inc_counter
+    v0 := OCTO_KEY_A if v0 key then inc_counter
+    v0 := OCTO_KEY_S if v0 key then inc_counter
+    v0 := OCTO_KEY_D if v0 key then inc_counter
+    v0 := OCTO_KEY_F if v0 key then inc_counter
+    v0 := OCTO_KEY_Z if v0 key then inc_counter
+    v0 := OCTO_KEY_X if v0 key then inc_counter
+    v0 := OCTO_KEY_C if v0 key then inc_counter
+    v0 := OCTO_KEY_V if v0 key then reset_counter
+  again
+
+: show_instruction
+	i := intruction
+	v0 := 5
+	v1 := 15
+	v2 := 25
+	sprite v1 v2 5
+	i := intruction
+	i += v0
+	v0 += 5
+	v1 += 8
+	sprite v1 v2 5
+	i := intruction
+	i += v0
+	v0 += 5
+	v1 += 8
+	sprite v1 v2 5
+	i := intruction
+	i += v0
+	v0 += 5
+	v1 += 8
+	sprite v1 v2 5
+	i := intruction
+	i += v0
+	v0 += 5
+	v1 += 8
+	sprite v1 v2 5
+	i := intruction
+	i += v0
+	v0 += 5
+	v1 += 8
+	sprite v1 v2 5
+;
+
+: show_counter
+	v1 := 15
+	v2 := 10
+	i := numbers
+	bcd counter2
+	i := numbers
+	load v0
+	i := hex v0
+	v1 += 5
+	sprite v1 v2 5
+	i := numbers
+	v0 := 1
+	i += v0
+	load v0
+	i := hex v0
+	v1 += 5
+	sprite v1 v2 5
+	i := numbers
+	v0 := 2
+	i += v0
+	load v0
+	i := hex v0
+	v1 += 5
+	sprite v1 v2 5	
+	
+	i := numbers
+	bcd counter1
+	i := numbers
+	v0 := 1
+	i += v0
+	load v0
+	i := hex v0
+	v1 += 5
+	sprite v1 v2 5
+	i := numbers
+	v0 := 2
+	i += v0
+	load v0
+	i := hex v0
+	v1 += 5
+	sprite v1 v2 5	
+;
+
+: wait_release
+  loop
+		v1 := 0
+    v0 := OCTO_KEY_1 if v0 key then v1 += 1
+    v0 := OCTO_KEY_2 if v0 key then v1 += 1
+    v0 := OCTO_KEY_3 if v0 key then v1 += 1
+    v0 := OCTO_KEY_4 if v0 key then v1 += 1
+    v0 := OCTO_KEY_Q if v0 key then v1 += 1
+    v0 := OCTO_KEY_W if v0 key then v1 += 1
+    v0 := OCTO_KEY_E if v0 key then v1 += 1
+    v0 := OCTO_KEY_R if v0 key then v1 += 1
+    v0 := OCTO_KEY_A if v0 key then v1 += 1
+    v0 := OCTO_KEY_S if v0 key then v1 += 1
+    v0 := OCTO_KEY_D if v0 key then v1 += 1
+    v0 := OCTO_KEY_F if v0 key then v1 += 1
+    v0 := OCTO_KEY_Z if v0 key then v1 += 1
+    v0 := OCTO_KEY_X if v0 key then v1 += 1
+    v0 := OCTO_KEY_C if v0 key then v1 += 1
+    v0 := OCTO_KEY_V if v0 key then v1 += 1
+		if v1 > 0 then
+  again
+;
+
+: inc_counter
+	show_counter
+	counter1 += 1
+	if counter1 >= 100 begin
+		counter1 := 0
+		counter2 += 1
+	end
+	show_counter
+	wait_release
+;
+
+: reset_counter
+	show_counter
+	counter1 := 0
+	counter2 := 0
+	show_counter
+	wait_release
+;
+
+: numbers
+ 0x00 0x00 0x00
+ 
+: intruction
+ 0xE7 0x82 0xC2 0x82 0x82 
+ 0x23 0x52 0x53 0x52 0x22 
+ 0x39 0xA2 0x31 0xA0 0xBB 
+ 0xBB 0x21 0x31 0xA1 0x39 
+ 0x80 0x00 0x00 0x00 0x00 

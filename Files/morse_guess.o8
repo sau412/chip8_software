@@ -1,0 +1,216 @@
+:alias px v1
+:alias py v2
+
+:const dit_length 5
+:const dah_length 15
+
+: main
+  i  := sprite14
+	py := 0
+	px := 16
+	sprite px py 15
+	px += 8
+  i  := sprite25
+	sprite px py 15
+	px += 8
+  i  := sprite36
+	sprite px py 15
+	px += 8
+  i  := spritecd
+	sprite px py 15
+	py := 16
+	px := 16
+  i  := sprite7a
+	sprite px py 15
+	px += 8
+  i  := sprite80
+	sprite px py 15
+	px += 8
+  i  := sprite9b
+	sprite px py 15
+	px += 8
+  i  := spriteef
+	sprite px py 15
+	
+	loop
+		va := random 0b00001111
+		beep
+		vb := key
+		check
+    loop
+      vf := delay
+      if vf != 0 then
+    again
+    vf := 3
+    delay := vf
+  again
+
+: beep
+	# 1
+	if va == 1 begin dit dah dah dah dah end
+	# 2
+	if va == 2 begin dit dit dah dah dah end
+	# 3
+	if va == 3 begin dit dit dit dah dah end
+	# C
+	if va == 12 begin dah dit dah dit end
+	# 4
+	if va == 4 begin dit dit dit dit dah end
+	# 5
+	if va == 5 begin dit dit dit dit dit end
+	# 6
+	if va == 6 begin dah dit dit dit dit end
+	# D
+	if va == 13 begin dah dit dit end
+	# 7
+	if va == 7 begin dah dah dit dit dit end
+	# 8
+	if va == 8 begin dah dah dah dit dit end
+	# 9
+	if va == 9 begin dah dah dah dah dit end
+	# E
+	if va == 14 begin dit end
+	# A
+	if va == 10 begin dit dah end
+	# 0
+	if va == 0 begin dah dah dah dah dah end
+	# B
+	if va == 11 begin dah dit dit dit end
+	# F
+	if va == 15 begin dit dit dah dit end
+;
+
+: check
+	v0 := vb
+	key_to_coord
+	if va == vb begin
+		draw_bar
+		wait
+		wait
+		wait
+		wait
+		wait
+		draw_bar
+	else
+		draw_bar
+		v0 := va
+		key_to_coord
+		v3 := 8
+		loop
+			v3 -= 1
+			draw_bar
+			v0 := dit_length
+			buzzer := v0
+			wait
+			wait
+			if v3 > 0 then
+		again
+		wait
+		wait
+		wait
+		wait
+		wait
+		v0 := vb
+		key_to_coord
+		draw_bar
+	end
+;
+
+: key_to_coord
+	if v0 == 1 begin px := 0 py := 0 end
+	if v0 == 2 begin px := 1 py := 0 end
+	if v0 == 3 begin px := 2 py := 0 end
+	if v0 == 12 begin px := 3 py := 0 end
+	if v0 == 4 begin px := 0 py := 1 end
+	if v0 == 5 begin px := 1 py := 1 end
+	if v0 == 6 begin px := 2 py := 1 end
+	if v0 == 13 begin px := 3 py := 1 end
+	if v0 == 7 begin px := 0 py := 2 end
+	if v0 == 8 begin px := 1 py := 2 end
+	if v0 == 9 begin px := 2 py := 2 end
+	if v0 == 14 begin px := 3 py := 2 end
+	if v0 == 10 begin px := 0 py := 3 end
+	if v0 == 0 begin px := 1 py := 3 end
+	if v0 == 11 begin px := 2 py := 3 end
+	if v0 == 15 begin px := 3 py := 3 end
+;
+
+: dit
+	v0 := dit_length
+	buzzer := v0
+	delay_v0
+	v0 := dit_length
+	wait
+;
+
+: dah
+	v0 := dah_length
+	buzzer := v0
+	delay_v0
+	v0 := dit_length
+	wait
+;
+
+: wait
+	v0 := dit_length
+	delay_v0
+;
+
+: delay_v0
+	delay := v0
+	loop
+		vf := delay
+		if vf != 0 then
+	again
+;
+
+: draw_bar
+	i := storage
+	save v2
+	px += px
+	px += px
+	px += px
+
+	py += py
+	py += py
+	py += py
+	
+	v0 := 16
+	px += v0
+	
+	i := bar
+	sprite px py 8
+	
+	i := storage
+	load v2
+;
+
+: storage
+	0x00 0x00 0x00
+
+: bar
+  0xFF 0xFF 0xFF 0xFF 0xFF 0xFF 0xFF 0xFF
+	
+: sprite14
+	0xFE 0xEE 0xCE 0xEE 0xEE 0xC6 0xFE 0x00 0xFE 0xBA 0xBA 0x82 0xFA 0xFA 0xFE
+	
+: sprite25
+	0xFE 0x86 0xFA 0xC6 0xBE 0x82 0xFE 0x00 0xFE 0x82 0xBE 0x86 0xFA 0x86 0xFE
+	
+: sprite36
+	0xFE 0x86 0xFA 0xC6 0xFA 0x86 0xFE 0x00 0xFE 0xC6 0xBE 0x86 0xBA 0xC6 0xFE
+	
+: spritecd
+	0xFE 0xC2 0xBE 0xBE 0xBE 0xC2 0xFE 0x00 0xFE 0x86 0xBA 0xBA 0xBA 0x86 0xFE
+	
+: sprite7a
+	0xFE 0x82 0xFA 0xF6 0xEE 0xEE 0xFE 0x00 0xFE 0xC6 0xBA 0xBA 0x82 0xBA 0xFE
+
+: sprite80
+	0xFE 0xC6 0xBA 0xC6 0xBA 0xC6 0xFE 0x00 0xFE 0xC6 0xB2 0xAA 0x9A 0xC6 0xFE
+
+: sprite9b
+	0xFE 0xC6 0xBA 0xC2 0xFA 0xC6 0xFE 0x00 0xFE 0x86 0xBA 0x86 0xBA 0x86 0xFE
+	
+: spriteef
+	0xFE 0x82 0xBE 0x86 0xBE 0x82 0xFE 0x00 0xFE 0x82 0xBE 0x86 0xBE 0xBE 0xFE

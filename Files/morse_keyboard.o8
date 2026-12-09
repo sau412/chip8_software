@@ -1,0 +1,155 @@
+:alias px v1
+:alias py v2
+
+:const dit_length 5
+:const dah_length 15
+
+: main
+  i  := sprite14
+	py := 0
+	px := 16
+	sprite px py 15
+	px += 8
+  i  := sprite25
+	sprite px py 15
+	px += 8
+  i  := sprite36
+	sprite px py 15
+	px += 8
+  i  := spritecd
+	sprite px py 15
+	py := 16
+	px := 16
+  i  := sprite7a
+	sprite px py 15
+	px += 8
+  i  := sprite80
+	sprite px py 15
+	px += 8
+  i  := sprite9b
+	sprite px py 15
+	px += 8
+  i  := spriteef
+	sprite px py 15
+	
+	loop
+		# 1
+    v0 := OCTO_KEY_1 if v0 key begin px := 0 py := 0 draw_bar dit dah dah dah dah draw_bar end
+		# 2
+    v0 := OCTO_KEY_2 if v0 key begin px := 1 py := 0 draw_bar dit dit dah dah dah draw_bar end
+		# 3
+    v0 := OCTO_KEY_3 if v0 key begin px := 2 py := 0 draw_bar dit dit dit dah dah draw_bar end
+		# C
+    v0 := OCTO_KEY_4 if v0 key begin px := 3 py := 0 draw_bar dah dit dah dit draw_bar end
+		# 4
+    v0 := OCTO_KEY_Q if v0 key begin px := 0 py := 1 draw_bar dit dit dit dit dah draw_bar end
+		# 5
+    v0 := OCTO_KEY_W if v0 key begin px := 1 py := 1 draw_bar dit dit dit dit dit draw_bar end
+		# 6
+    v0 := OCTO_KEY_E if v0 key begin px := 2 py := 1 draw_bar dah dit dit dit dit draw_bar end
+		# D
+    v0 := OCTO_KEY_R if v0 key begin px := 3 py := 1 draw_bar dah dit dit draw_bar end
+		# 7
+    v0 := OCTO_KEY_A if v0 key begin px := 0 py := 2 draw_bar dah dah dit dit dit draw_bar end
+		# 8
+    v0 := OCTO_KEY_S if v0 key begin px := 1 py := 2 draw_bar dah dah dah dit dit draw_bar end
+		# 9
+    v0 := OCTO_KEY_D if v0 key begin px := 2 py := 2 draw_bar dah dah dah dah dit draw_bar end
+		# E
+    v0 := OCTO_KEY_F if v0 key begin px := 3 py := 2 draw_bar dit draw_bar end
+		# A
+    v0 := OCTO_KEY_Z if v0 key begin px := 0 py := 3 draw_bar dit dah draw_bar end
+		# 0
+    v0 := OCTO_KEY_X if v0 key begin px := 1 py := 3 draw_bar dah dah dah dah dah draw_bar end
+		# B
+    v0 := OCTO_KEY_C if v0 key begin px := 2 py := 3 draw_bar dah dit dit dit draw_bar end
+		# F
+    v0 := OCTO_KEY_V if v0 key begin px := 3 py := 3 draw_bar dit dit dah dit draw_bar end
+
+    loop
+      vf := delay
+      if vf != 0 then
+    again
+    vf := 3
+    delay := vf
+  again
+
+: dit
+	v0 := dit_length
+	buzzer := v0
+	delay_v0
+	v0 := dit_length
+	wait
+;
+
+: dah
+	v0 := dah_length
+	buzzer := v0
+	delay_v0
+	v0 := dit_length
+	wait
+;
+
+: wait
+	v0 := dit_length
+	delay_v0
+;
+
+: delay_v0
+	delay := v0
+	loop
+		vf := delay
+		if vf != 0 then
+	again
+;
+
+: draw_bar
+	i := storage
+	save v2
+	px += px
+	px += px
+	px += px
+
+	py += py
+	py += py
+	py += py
+	
+	v0 := 16
+	px += v0
+	
+	i := bar
+	sprite px py 8
+	
+	i := storage
+	load v2
+;
+
+: storage
+	0x00 0x00 0x00
+
+: bar
+  0xFF 0xFF 0xFF 0xFF 0xFF 0xFF 0xFF 0xFF
+	
+: sprite14
+	0xFE 0xEE 0xCE 0xEE 0xEE 0xC6 0xFE 0x00 0xFE 0xBA 0xBA 0x82 0xFA 0xFA 0xFE
+	
+: sprite25
+	0xFE 0x86 0xFA 0xC6 0xBE 0x82 0xFE 0x00 0xFE 0x82 0xBE 0x86 0xFA 0x86 0xFE
+	
+: sprite36
+	0xFE 0x86 0xFA 0xC6 0xFA 0x86 0xFE 0x00 0xFE 0xC6 0xBE 0x86 0xBA 0xC6 0xFE
+	
+: spritecd
+	0xFE 0xC2 0xBE 0xBE 0xBE 0xC2 0xFE 0x00 0xFE 0x86 0xBA 0xBA 0xBA 0x86 0xFE
+	
+: sprite7a
+	0xFE 0x82 0xFA 0xF6 0xEE 0xEE 0xFE 0x00 0xFE 0xC6 0xBA 0xBA 0x82 0xBA 0xFE
+
+: sprite80
+	0xFE 0xC6 0xBA 0xC6 0xBA 0xC6 0xFE 0x00 0xFE 0xC6 0xB2 0xAA 0x9A 0xC6 0xFE
+
+: sprite9b
+	0xFE 0xC6 0xBA 0xC2 0xFA 0xC6 0xFE 0x00 0xFE 0x86 0xBA 0x86 0xBA 0x86 0xFE
+	
+: spriteef
+	0xFE 0x82 0xBE 0x86 0xBE 0x82 0xFE 0x00 0xFE 0x82 0xBE 0x86 0xBE 0xBE 0xFE
