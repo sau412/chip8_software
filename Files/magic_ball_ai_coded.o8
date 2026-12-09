@@ -1,0 +1,201 @@
+# Magic 8-Ball with Shake Animation, Buzzer Sound & Text Printer
+# Resolution: 64x32 | Font: 3x5 pixels (4px pitch)
+
+:alias cursor-x   v5
+:alias cursor-y   v6
+:alias str-index  v7
+:alias msg-id     v8
+:alias ball-x     v9
+:alias ball-y     vA
+:alias shake-cnt  vB
+
+: main
+    clear
+    ball-x := 28
+    ball-y := 10
+    draw-eight-ball
+
+: wait-for-shake
+    v0 := key
+
+    # Shake the 8-ball 6 times with a short beep on each bounce
+    shake-cnt := 6
+: shake-loop
+    # 1. Erase ball at current position (XOR)
+    draw-eight-ball
+
+    # 2. Shift left or right depending on even/odd loop counter
+    v1 := 1
+    v1 &= shake-cnt
+    if v1 == 0 then ball-x := 25
+    if v1 == 1 then ball-x := 31
+
+    # 3. Draw ball at new offset position & trigger short beep
+    draw-eight-ball
+    v1 := 2
+    buzzer := v1
+
+    # 4. Pause briefly (4 ticks at 60Hz ≈ 66ms)
+    v1 := 4
+    delay := v1
+: shake-delay
+    v1 := delay
+    if v1 != 0 then jump shake-delay
+
+    shake-cnt -= 1
+    if shake-cnt != 0 then jump shake-loop
+
+    # Re-center the ball briefly before revealing answer
+    draw-eight-ball
+    ball-x := 28
+    draw-eight-ball
+
+    v1 := 15
+    delay := v1
+: final-pause
+    v1 := delay
+    if v1 != 0 then jump final-pause
+
+    # Clear screen and pick random number 0-3
+    clear
+    v2 := random 0b00000011
+
+    if v2 == 0 then jump show-0
+    if v2 == 1 then jump show-1
+    if v2 == 2 then jump show-2
+    if v2 == 3 then jump show-3
+
+: show-0
+    # "YES" (centered at X = 26)
+    cursor-x := 26
+    cursor-y := 13
+    msg-id := 0
+    print-message
+    jump end-round
+
+: show-1
+    # "NO" (centered at X = 28)
+    cursor-x := 28
+    cursor-y := 13
+    msg-id := 1
+    print-message
+    jump end-round
+
+: show-2
+    # "ASK AGAIN" (centered at X = 14)
+    cursor-x := 14
+    cursor-y := 13
+    msg-id := 2
+    print-message
+    jump end-round
+
+: show-3
+    # "DOUBTFUL" (centered at X = 16)
+    cursor-x := 16
+    cursor-y := 13
+    msg-id := 3
+    print-message
+    jump end-round
+
+: end-round
+    # Play a longer confirmation tone when the answer appears
+    v1 := 8
+    buzzer := v1
+    v0 := key
+    jump main
+
+# --- Clean Standard CHIP-8 Text Engine ---
+: print-message
+    str-index := 0
+
+: next-char
+    if msg-id == 0 then i := msg-yes
+    if msg-id == 1 then i := msg-no
+    if msg-id == 2 then i := msg-ask-again
+    if msg-id == 3 then i := msg-doubtful
+
+    i += str-index
+    load v0
+
+    # Stop at null terminator (0xFF)
+    if v0 == 0xFF then return
+
+    # Point `i` to font table + (character_index * 5)
+    i := font-table
+    v1 := 5
+: calc-font-offset
+    if v0 == 0 then jump render-glyph
+    i += v1
+    v0 -= 1
+    jump calc-font-offset
+
+: render-glyph
+    sprite cursor-x cursor-y 5
+    cursor-x += 4
+    str-index += 1
+    jump next-char
+
+# --- 8-Ball Graphic ---
+: draw-eight-ball
+    i := sprite-8ball
+    sprite ball-x ball-y 9
+    return
+
+: sprite-8ball
+    0b00111100
+    0b01111110
+    0b11100111
+    0b11011011
+    0b11100111
+    0b11011011
+    0b11100111
+    0b01111110
+    0b00111100
+
+# --- Strings (Null-terminated with 0xFF) ---
+: msg-yes
+    14 3 11 0xFF               # Y E S
+
+: msg-no
+    9 10 0xFF                  # N O
+
+: msg-ask-again
+    1 11 7 0 1 5 1 6 9 0xFF    # A S K [space] A G A I N
+
+: msg-doubtful
+    2 10 13 15 12 4 13 8 0xFF  # D O U B T F U L
+
+# --- 3x5 Pixel Font Table (5 bytes per character) ---
+: font-table
+    # 0: Space
+    0b00000000 0b00000000 0b00000000 0b00000000 0b00000000
+    # 1: A
+    0b01000000 0b10100000 0b11100000 0b10100000 0b10100000
+    # 2: D
+    0b11000000 0b10100000 0b10100000 0b10100000 0b11000000
+    # 3: E
+    0b11100000 0b10000000 0b11000000 0b10000000 0b11100000
+    # 4: F
+    0b11100000 0b10000000 0b11000000 0b10000000 0b10000000
+    # 5: G
+    0b01100000 0b10000000 0b10100000 0b10100000 0b01100000
+    # 6: I
+    0b11100000 0b01000000 0b01000000 0b01000000 0b11100000
+    # 7: K
+    0b10100000 0b10100000 0b11000000 0b10100000 0b10100000
+    # 8: L
+    0b10000000 0b10000000 0b10000000 0b10000000 0b11100000
+    # 9: N
+    0b11000000 0b10100000 0b10100000 0b10100000 0b10100000
+    # 10: O
+    0b01000000 0b10100000 0b10100000 0b10100000 0b01000000
+    # 11: S
+    0b01100000 0b10000000 0b01000000 0b00100000 0b11000000
+    # 12: T
+    0b11100000 0b01000000 0b01000000 0b01000000 0b01000000
+    # 13: U
+    0b10100000 0b10100000 0b10100000 0b10100000 0b11100000
+    # 14: Y
+    0b10100000 0b10100000 0b01000000 0b01000000 0b01000000
+    # 15: B
+    0b11000000 0b10100000 0b11000000 0b10100000 0b11000000

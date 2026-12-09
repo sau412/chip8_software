@@ -1,0 +1,222 @@
+# CHIP-8 Slot Machine (Однорукий бандит)
+# Управление: любая клавиша — крутить барабаны
+
+:alias reel1      v4
+:alias reel2      v5
+:alias reel3      v6
+:alias spin-cnt   v7
+:alias score      v8
+:alias draw-x     v9
+:alias draw-y     vA
+:alias sym-id     vB
+
+: main
+    score := 10           # Стартовый баланс: 10 монет
+    reel1 := 0
+    reel2 := 1
+    reel3 := 2
+
+: game-loop
+    clear
+    draw-frame
+    draw-all-reels
+    draw-score
+
+    # Если монеты кончились — перезапуск баланса при нажатии
+    if score == 0 then jump game-over
+
+    # Ждём нажатия клавиши (рычаг)
+    v0 := key
+
+    # Списываем 1 монету за спин и запускаем вращение
+    score -= 1
+    draw-score
+
+    # Анимация вращения: 18 шагов с замедлением
+    spin-cnt := 18
+: spin-loop
+    # Барабан 1 крутится первые 6 шагов
+    if spin-cnt > 12 then reel1 := random 0b00000011
+    # Барабан 2 крутится первые 12 шагов
+    if spin-cnt > 6  then reel2 := random 0b00000011
+    # Барабан 3 крутится все 18 шагов
+    reel3 := random 0b00000011
+
+    # Перерисовываем барабаны и пикаем
+    clear-reels-area
+    draw-all-reels
+    v1 := 1
+    buzzer := v1
+
+    # Пауза (чем меньше spin-cnt, тем медленнее вращение)
+    v1 := 3
+    if spin-cnt < 7 then v1 := 6
+    delay := v1
+: spin-delay
+    v1 := delay
+    if v1 != 0 then jump spin-delay
+
+    spin-cnt -= 1
+    if spin-cnt != 0 then jump spin-loop
+
+    # --- Проверка выигрыша ---
+    # 1. Джекпот: все 3 символа совпали (reel1 == reel2 == reel3)
+    if reel1 != reel2 then jump check-pair
+    if reel2 != reel3 then jump check-pair
+
+    # Награда за 3 одинаковых (+10 монет и длинный сигнал)
+    score += 10
+    v1 := 15
+    buzzer := v1
+    jump game-loop
+
+: check-pair
+    # 2. Малый приз: совпали любые 2 барабана (+2 монеты)
+    if reel1 == reel2 then jump win-small
+    if reel2 == reel3 then jump win-small
+    if reel1 == reel3 then jump win-small
+    jump game-loop
+
+: win-small
+    score += 2
+    v1 := 5
+    buzzer := v1
+    jump game-loop
+
+: game-over
+    # Мигаем экраном при нулевом балансе и ждём клавишу для рестарта
+    v1 := 12
+    buzzer := v1
+    v0 := key
+    jump main
+
+# --- Отрисовка интерфейса и барабанов ---
+
+: draw-all-reels
+    draw-x := 14
+    draw-y := 10
+    sym-id := reel1
+    draw-symbol
+
+    draw-x := 28
+    sym-id := reel2
+    draw-symbol
+
+    draw-x := 42
+    sym-id := reel3
+    draw-symbol
+    return
+
+: draw-symbol
+    # Каждый символ — спрайт 8x8 пикселей (8 байт)
+    i := symbols-table
+    v1 := 8
+: sym-offset
+    if sym-id == 0 then jump blit-sym
+    i += v1
+    sym-id -= 1
+    jump sym-offset
+: blit-sym
+    sprite draw-x draw-y 8
+    return
+
+: clear-reels-area
+    # Стираем зону барабанов 3 пустыми 8x8 блоками или перерисовываем фон
+    # Проще всего очистить экран и быстро вернуть рамку и счёт
+    clear
+    draw-frame
+    draw-score
+    return
+
+: draw-frame
+    # Верхняя и нижняя линии окна слотов
+    draw-y := 7
+    draw-x := 12
+    i := line-seg
+    sprite draw-x draw-y 1
+    draw-x := 20
+    sprite draw-x draw-y 1
+    draw-x := 28
+    sprite draw-x draw-y 1
+    draw-x := 36
+    sprite draw-x draw-y 1
+    draw-x := 44
+    sprite draw-x draw-y 1
+
+    draw-y := 20
+    draw-x := 12
+    sprite draw-x draw-y 1
+    draw-x := 20
+    sprite draw-x draw-y 1
+    draw-x := 28
+    sprite draw-x draw-y 1
+    draw-x := 36
+    sprite draw-x draw-y 1
+    draw-x := 44
+    sprite draw-x draw-y 1
+    return
+
+: draw-score
+    # Вывод двузначного счёта (00–99) внизу по центру через встроенный шрифт CHIP-8
+    v0 := score
+    i := bcd-buf
+    bcd v0
+    load v2          # v0 = сотни, v1 = десятки, v2 = единицы
+
+    draw-x := 28
+    draw-y := 25
+    i := hex v1
+    sprite draw-x draw-y 5
+
+    draw-x := 33
+    i := hex v2
+    sprite draw-x draw-y 5
+    return
+
+: bcd-buf
+    0x00 0x00 0x00
+
+: line-seg
+    0b11111111
+
+# --- Таблица символов 8x8 (4 символа) ---
+: symbols-table
+    # 0: Семёрка (7)
+    0b01111110
+    0b01111110
+    0b00001100
+    0b00011000
+    0b00110000
+    0b00110000
+    0b00110000
+    0b00000000
+
+    # 1: Вишня (Cherry)
+    0b00001100
+    0b00010010
+    0b00100001
+    0b01110111
+    0b11111111
+    0b11111111
+    0b01100110
+    0b00000000
+
+    # 2: Алмаз (Diamond)
+    0b00011000
+    0b00111100
+    0b01111110
+    0b11111111
+    0b01111110
+    0b00111100
+    0b00011000
+    0b00000000
+
+    # 3: Колокольчик (Bell)
+    0b00011000
+    0b00111100
+    0b00111100
+    0b00111100
+    0b01111110
+    0b11111111
+    0b00011000
+    0b00000000

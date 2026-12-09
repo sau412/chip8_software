@@ -1,0 +1,93 @@
+# Chip8 is a virtual machine designed in 1977 for programming video games.
+# Octo is a high level assembler, disassembler and simulator for Chip8.
+# Click 'Run' and then press ASWD to move the sprite around the screen.
+# Click the Octo logo for source, documentation and examples.
+
+:alias px v1
+:alias py v2
+
+: main
+  px := 32
+  py := 16
+  i  := cursor
+  sprite px py 3
+
+  loop
+    # erase the player, update its position and then redraw:
+    i  := cursor
+		sprite px py 3
+    v0 := OCTO_KEY_W if v0 key then py += -1
+    v0 := OCTO_KEY_S if v0 key then py +=  1
+    v0 := OCTO_KEY_A if v0 key then px += -1
+    v0 := OCTO_KEY_D if v0 key then px +=  1
+		
+    v0 := OCTO_KEY_1 if v0 key begin
+			i := pixel
+			px += 1
+			py += 1
+			sprite px py 1
+			px -= 1
+			py -= 1
+			loop
+				if v0 key then
+			again
+		end
+    v0 := OCTO_KEY_2 if v0 key begin
+			i := twopixel
+			sprite px py 2
+			loop
+				if v0 key then
+			again
+		end
+		
+    v0 := OCTO_KEY_3 if v0 key begin
+			i := threepixel
+			sprite px py 3
+			loop
+				if v0 key then
+			again
+		end
+		
+    v0 := OCTO_KEY_4 if v0 key begin
+			i := fourpixel
+			px -= 1
+			py -= 1
+			sprite px py 4
+			px += 1
+			py += 1
+			loop
+				if v0 key then
+			again
+		end
+		
+		i  := cursor
+    sprite px py 3
+		
+		# lock the framerate of this program via the delay timer:
+    loop
+      vf := delay
+      if vf != 0 then
+    again
+    vf := 3
+    delay := vf
+  again
+
+: cursor
+  0b01000000
+	0b10100000
+	0b01000000
+: pixel
+  0b10000000
+: twopixel
+	0b11000000
+	0b11000000
+: threepixel
+	0b11100000
+	0b11100000
+	0b11100000
+: fourpixel
+	0b11110000
+	0b11110000
+	0b11110000
+	0b11110000
+	
