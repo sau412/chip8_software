@@ -1,0 +1,564 @@
+# Тетрис для CHIP-8 (Octo), режим 64x32
+# Клавиши Octo web: A - влево, D - вправо, S - вниз, W - поворот
+# Клавиши ESP32:    7 - влево, 9 - вправо, 8 - вниз, 5 - поворот
+#
+# Экран: стакан x 26..37, y 6..26
+# Поле в памяти: 10 x 20 байт (0 - пусто, 1 - занято), адрес клетки FIELD + y*10 + x
+# Текущая фигура: 4 клетки в CELL0..CELL3 (по 2 байта: dx, dy), позиция (v8, v9)
+# Перевод на экран: sx = x + 27, sy = y + 6
+#
+# Регистры:
+#   v8, v9 - позиция фигуры (x, y) в поле
+#   vA     - тип фигуры (0..6)
+#   vB     - клавиша / временный (пауза, множитель адреса)
+#   vC     - временный (адрес клетки, поворот, счётчик адреса)
+#   vD     - счётчик циклов до падения
+#   (v0..v7 перезаписываются load v7 в spawn и rotate, поэтому счётчик не там)
+#   v5     - K для поворота (1 - O, 2 - 3x3, 3 - I)
+#   vE     - флаг столкновения (1 = занято или за границей)
+
+:const FIELD 0x0E00
+:const CELL0 0x0F00
+:const CELL1 0x0F02
+:const CELL2 0x0F04
+:const CELL3 0x0F06
+:const BACK  0x0F08
+:const SCORE_ADDR 0x0F10   # число удалённых линий (1 байт)
+:const SHOWN_ADDR 0x0F11   # значение, которое сейчас нарисовано на экране
+:const BCD_ADDR   0x0F12   # 3 байта для десятичных цифр (bcd): 0x0F12..0x0F14
+:const STATE_ADDR 0x0F15   # 1 = игра окончена
+
+# Нарисовать (XOR) один пиксель в колонке REG поля: x = XC, y = vB, если REG != 0
+:macro paint_col REG XC {
+  if REG != 0 begin
+    vC := XC
+    i := block
+    sprite vC vB 1
+  end
+}
+
+# Поворот одной клетки: (dx, dy) -> (K - dy, dx), K в v5
+:macro rot_cell ADDR {
+  i := ADDR
+  load v1
+  vC := v5
+  vC -= v1
+  v1 := v0
+  v0 := vC
+  i := ADDR
+  save v1
+}
+
+: main
+  clear
+  clear_field
+  draw_frame
+  v0 := 0
+  i := SCORE_ADDR
+  save v0
+  i := SHOWN_ADDR
+  save v0
+  i := STATE_ADDR
+  save v0
+  v5 := 2
+  v6 := 6
+  show_num          # вывести 000
+  vD := 0
+  spawn
+  loop
+    i := STATE_ADDR
+    load v0
+    if v0 == 1 then jump game_over
+    vB := 7
+    if vB key then left
+    vB := 9
+    if vB key then right
+    vB := 8
+    if vB key then down
+    vB := 5
+    if vB key then rotate
+    vD += 1
+    if vD == 8 then fall
+    wait
+  again
+
+# Автоматическое падение: шаг вниз каждые 8 циклов
+: fall
+  vD := 0
+  down
+  return
+
+: left
+  draw_piece
+  v8 -= 1
+  fits
+  if vE == 1 then v8 += 1
+  draw_piece
+  return
+
+: right
+  draw_piece
+  v8 += 1
+  fits
+  if vE == 1 then v8 -= 1
+  draw_piece
+  return
+
+# Шаг вниз. Если дальше нельзя - фигура фиксируется
+: down
+  draw_piece
+  v9 += 1
+  fits
+  if vE == 1 then jump land_down
+  draw_piece
+  return
+
+: land_down
+  v9 -= 1
+  draw_piece        # вернуть фигуру на последнее допустимое место
+  lock_piece
+  clear_lines
+  spawn
+  return
+
+# Поворот по часовой стрелке. Если не получается - откат
+: rotate
+  draw_piece        # стереть фигуру
+  i := CELL0
+  load v7           # v0..v7 = текущие 8 байт фигуры
+  i := BACK
+  save v7           # сохранить для отката
+  v5 := 2
+  if vA == 0 then v5 := 3
+  if vA == 1 then v5 := 1
+  rot_cell CELL0
+  rot_cell CELL1
+  rot_cell CELL2
+  rot_cell CELL3
+  fits
+  if vE == 1 then jump rotate_undo
+  draw_piece
+  jump rotate_done
+: rotate_undo
+  i := BACK
+  load v7
+  i := CELL0
+  save v7
+  draw_piece
+: rotate_done
+  # ждать отпускания W, чтобы один нажим давал один поворот
+  loop
+    vB := 5
+    if vB -key then return
+  again
+
+# Новая случайная фигура наверху. Если не помещается - конец игры
+: spawn
+  vD := 0
+  loop
+    vA := random 7
+    while vA == 7
+  again
+  vB := 0
+  vC := vA
+  vB += vC
+  vB += vC
+  vB += vC
+  vB += vC
+  vB += vC
+  vB += vC
+  vB += vC
+  vB += vC          # vB = vA * 8
+  i := pieces
+  i += vB
+  load v7           # v0..v7 = 8 байт фигуры
+  i := CELL0
+  save v7           # сохранить в CELL0..CELL3
+  v8 := 3
+  v9 := 0
+  fits
+  if vE == 1 then jump game_flag
+  draw_piece
+  return
+
+# Не помещается новая фигура: ставим флаг, главный цикл сам перейдёт в game_over
+: game_flag
+  i := STATE_ADDR
+  v0 := 1
+  save v0
+  return
+
+# Конец игры: экран GAME / OVER / LINES и счёт. Через ~1 с - перезапуск по любой клавише.
+: game_over
+  clear
+  v2 := 22
+  v3 := 7
+  i := g_G
+  sprite v2 v3 5
+  v2 += 5
+  i := g_A
+  sprite v2 v3 5
+  v2 += 5
+  i := g_M
+  sprite v2 v3 5
+  v2 += 5
+  i := g_E
+  sprite v2 v3 5
+  v2 := 22
+  v3 := 13
+  i := g_O
+  sprite v2 v3 5
+  v2 += 5
+  i := g_V
+  sprite v2 v3 5
+  v2 += 5
+  i := g_E
+  sprite v2 v3 5
+  v2 += 5
+  i := g_R
+  sprite v2 v3 5
+  v2 := 20
+  v3 := 19
+  i := g_L
+  sprite v2 v3 5
+  v2 += 5
+  i := g_I
+  sprite v2 v3 5
+  v2 += 5
+  i := g_N
+  sprite v2 v3 5
+  v2 += 5
+  i := g_E
+  sprite v2 v3 5
+  v2 += 5
+  i := g_S
+  sprite v2 v3 5
+  i := SCORE_ADDR
+  load v0
+  v5 := 24
+  v6 := 25
+  show_num
+  # пауза около 1 секунды (20 вызовов wait по ~50 мс)
+  vD := 0
+  loop
+    wait
+    vD += 1
+    if vD != 20 then
+  again
+  # перезапуск по любой клавише (vB := key ждёт нажатия)
+  vB := key
+  jump main
+
+# Рисует (XOR) все четыре клетки фигуры на экране
+: draw_piece
+  i := CELL0
+  draw_cell
+  i := CELL1
+  draw_cell
+  i := CELL2
+  draw_cell
+  i := CELL3
+  draw_cell
+  return
+
+# Одна клетка: i указывает на пару (dx, dy)
+: draw_cell
+  load v1           # v0 = dx, v1 = dy
+  v0 += v8
+  v1 += v9
+  v0 += 27
+  v1 += 6
+  i := block
+  sprite v0 v1 1
+  return
+
+# Проверка всех четырёх клеток фигуры. Результат: vE = 1, если хотя бы одна занята или за границей
+: fits
+  vE := 0
+  i := CELL0
+  check_cell
+  i := CELL1
+  check_cell
+  i := CELL2
+  check_cell
+  i := CELL3
+  check_cell
+  return
+
+# Одна клетка: i указывает на пару (dx, dy)
+# Портит v0, v1, vC, vD, i
+: check_cell
+  load v1           # v0 = dx, v1 = dy
+  v0 += v8
+  v1 += v9
+  if v0 >= 10 then vE := 1
+  if v1 >= 20 then vE := 1
+  if vE == 1 then return
+  cell_addr
+  load v0           # v0 = содержимое клетки поля
+  if v0 == 0 then return
+  vE := 1
+  return
+
+# Адрес клетки поля: i = FIELD + v1*10 + v0
+# Портит vB, vC, i
+: cell_addr
+  i := FIELD
+  vB := 10
+  vC := v1
+  loop
+    while vC != 0
+    i += vB
+    vC -= 1
+  again
+  i += v0
+  return
+
+# Записать четыре клетки фигуры в поле (память)
+: lock_piece
+  i := CELL0
+  lock_cell
+  i := CELL1
+  lock_cell
+  i := CELL2
+  lock_cell
+  i := CELL3
+  lock_cell
+  return
+
+# Одна клетка: i указывает на пару (dx, dy)
+: lock_cell
+  load v1           # v0 = dx, v1 = dy
+  v0 += v8
+  v1 += v9
+  cell_addr
+  v0 := 1
+  save v0
+  return
+
+# Удаление заполненных строк.
+# Строка 0 - верхняя, строка 19 - нижняя. Проверяем строки снизу вверх.
+# Полная строка удаляется, все строки выше сдвигаются вниз, и та же строка проверяется снова.
+: clear_lines
+  vA := 19
+: cl_check
+  v1 := vA
+  row_full
+  if vD == 1 then jump cl_hit
+  if vA == 0 then return
+  vA -= 1
+  jump cl_check
+: cl_hit
+  # счётчик линий +1 (v0 меняется, vA сохраняется)
+  i := SCORE_ADDR
+  load v0
+  v0 += 1
+  i := SCORE_ADDR
+  save v0
+  remove_row
+  update_score
+  jump cl_check
+
+# Обновить цифры счётчика: стереть SHOWN (XOR), нарисовать SCORE (XOR), SHOWN := SCORE
+: update_score
+  v5 := 2
+  v6 := 6
+  i := SHOWN_ADDR
+  load v0
+  show_num
+  i := SCORE_ADDR
+  load v0
+  show_num
+  i := SCORE_ADDR
+  load v0           # show_num портит v0, читаем счёт заново
+  i := SHOWN_ADDR
+  save v0
+  return
+
+# Нарисовать (XOR) три цифры числа из v0 (0..255). Вход: v5 = x первой цифры, v6 = y. Шаг по x - 5
+# Портит v0..v4, i
+: show_num
+  i := BCD_ADDR
+  bcd v0
+  i := BCD_ADDR
+  load v2           # v0 = сотни, v1 = десятки, v2 = единицы
+  i := hex v0
+  v3 := v5
+  v4 := v6
+  sprite v3 v4 5
+  i := hex v1
+  v3 += 5
+  sprite v3 v4 5
+  i := hex v2
+  v3 += 5
+  sprite v3 v4 5
+  return
+
+# vD = 1, если строка v1 полная (все 10 клеток заняты). Портит v0, vB, vC, vD, i
+: row_full
+  v0 := 0
+  cell_addr
+  vD := 1
+  vC := 10
+  loop
+    while vC != 0
+    load v0
+    if v0 == 0 then vD := 0
+    vC -= 1
+  again
+  return
+
+# Удалить строку vA: строки 0..vA-1 сдвигаются вниз, строка 0 очищается.
+# Экран: всё поле стирается XOR до изменения и рисуется заново после.
+# Портит v0..v9, vB, vC, vD, vE, i
+: remove_row
+  paint_field
+  vD := vA
+  loop
+    if vD == 0 then jump rr_row0
+    vC := vD
+    vC -= 1
+    row_addr
+    load v9         # v0..v9 = строка vD-1
+    vC := vD
+    row_addr
+    save v9         # записать в строку vD
+    vD -= 1
+  again
+: rr_row0
+  i := zeros
+  load v9
+  vC := 0
+  row_addr
+  save v9           # строка 0 очищена
+  paint_field
+  return
+
+# Адрес начала строки: i = FIELD + vC*10. Вход: vC = номер строки. Портит vB, vC. v0..v9 не трогает
+: row_addr
+  i := FIELD
+  vB := 10
+  loop
+    while vC != 0
+    i += vB
+    vC -= 1
+  again
+  return
+
+# Нарисовать (XOR) все занятые клетки поля. Портит v0..v9, vB, vC, vE, i
+: paint_field
+  vE := 0
+  loop
+    while vE != 20
+    v0 := 0
+    v1 := vE
+    cell_addr
+    load v9         # v0..v9 = строка vE
+    vB := vE
+    vB += 6
+    paint_col v0 27
+    paint_col v1 28
+    paint_col v2 29
+    paint_col v3 30
+    paint_col v4 31
+    paint_col v5 32
+    paint_col v6 33
+    paint_col v7 34
+    paint_col v8 35
+    paint_col v9 36
+    vE += 1
+  again
+  return
+
+# Очистить поле в памяти (200 байт нулями)
+: clear_field
+  i := FIELD
+  v0 := 0
+  v5 := 0
+  loop
+    save v0
+    v5 += 1
+    if v5 != 200 then
+  again
+  return
+
+# Пауза около 3 кадров (примерно 50 мс при 60 Гц)
+: wait
+  vB := 3
+  delay := vB
+  : wait_loop
+    vB := delay
+    if vB != 0 then jump wait_loop
+  return
+
+# Рамка: левая стенка x=26, правая x=37, строки y=6..25, затем нижняя стенка y=26
+: draw_frame
+  i := pixel
+  v2 := 26          # x левой стенки
+  v4 := 37          # x правой стенки
+  v3 := 6           # y, верх стакана
+  : frame_loop
+    sprite v2 v3 1
+    sprite v4 v3 1
+    v3 += 1
+    if v3 != 26 then jump frame_loop
+  # нижняя стенка: x=26..33 (8 пикселей) и x=34..37 (4 пикселя)
+  i := hline8
+  v2 := 26
+  v3 := 26
+  sprite v2 v3 1
+  i := hline4
+  v2 := 34
+  sprite v2 v3 1
+  return
+
+# Таблица фигур: по 4 клетки (dx, dy), 8 байт на фигуру
+# 0 - I, 1 - O, 2 - T, 3 - S, 4 - Z, 5 - J, 6 - L
+: pieces
+  0x00 0x00 0x01 0x00 0x02 0x00 0x03 0x00   # I
+  0x00 0x00 0x01 0x00 0x00 0x01 0x01 0x01   # O
+  0x00 0x00 0x01 0x00 0x02 0x00 0x01 0x01   # T
+  0x01 0x00 0x02 0x00 0x00 0x01 0x01 0x01   # S
+  0x00 0x00 0x01 0x00 0x01 0x01 0x02 0x01   # Z
+  0x00 0x00 0x00 0x01 0x01 0x01 0x02 0x01   # J
+  0x02 0x00 0x00 0x01 0x01 0x01 0x02 0x01   # L
+
+: block
+  0x80
+
+# 10 нулевых байт для очистки строки
+: zeros
+  0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00
+
+: pixel
+  0x80
+
+: hline8
+  0xFF
+
+: hline4
+  0xF0
+
+# Буквы 4x5: каждый байт - строка, старшие 4 бита - пиксели
+: g_G
+  0x60 0x80 0xB0 0x90 0x60
+: g_A
+  0x60 0x90 0xF0 0x90 0x90
+: g_M
+  0x90 0xF0 0xF0 0x90 0x90
+: g_E
+  0xF0 0x80 0xE0 0x80 0xF0
+: g_O
+  0x60 0x90 0x90 0x90 0x60
+: g_V
+  0x90 0x90 0x90 0x60 0x60
+: g_R
+  0xE0 0x90 0xE0 0xA0 0x90
+: g_L
+  0x80 0x80 0x80 0x80 0xF0
+: g_I
+  0xE0 0x40 0x40 0x40 0xE0
+: g_N
+  0x90 0xD0 0xB0 0x90 0x90
+: g_S
+  0x70 0x80 0x60 0x10 0xE0

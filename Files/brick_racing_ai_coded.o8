@@ -1,0 +1,602 @@
+# Регистры:
+# v0 - временный / проверка столкновений (VF)
+# v1 - позиция X игрока (= 4)
+# v2 - позиция Y игрока (9 = верх, 16 = центр, 23 = низ)
+# v3 - X волны 1
+# v4 - Y основной машины волны 1
+# v5 - X волны 2
+# v6 - Y основной машины волны 2
+# v7 - текущий счёт
+# v8 - таймер цикла / задержки
+# v9, va - временные координаты отрисовки
+# vb - задержка старта волны 2
+# vc - сдвиг анимации дороги (0, 2, 4, 6)
+# vd - предыдущий Y игрока
+# ve - рекорд (Hi-Score)
+# vf - системный флаг (используется в переменных в памяти для доп. машин)
+
+# В памяти (enemy_extra) храним Y второй машины в каждой волне (0 = нет второй машины):
+# [0] - Y доп. машины волны 1 (0, 9, 16 или 23)
+# [1] - Y доп. машины волны 2 (0, 9, 16 или 23)
+# [2] - блокировка залипания клавиш (чтобы 1 нажатие = перестроение на 1 ряд)
+
+: start
+	ve := 0
+
+: main
+	clear
+	v1 := 4          # X игрока
+	v2 := 16         # Y игрока (старт на средней полосе!)
+	vd := 16         # Предыдущий Y игрока
+	v7 := 0          # Счёт = 0
+	vc := 0          # Сдвиг дороги = 0
+	
+	# Сброс доп. машин и блокировки кнопок
+	v0 := 0
+	v8 := 0
+	v9 := 0
+	i := game_vars
+	save v9
+
+	# Начальная генерация волны 1 и волны 2
+	v3 := 56
+	spawn_wave1_lanes
+	
+	v5 := 56
+	vb := 16         # Дистанция между волнами = пол-экрана (32px / 2 = 16 кадров)
+
+	# Первичная отрисовка сцены
+	draw_road_initial
+	draw_score
+	draw_trophy
+	draw_hiscore
+	i := car_sprite
+	sprite v1 v2 6
+
+	# Стартовый экран
+	title_screen
+
+	# Отрисовка первой волны после нажатия кнопки
+	draw_wave1_full
+
+: game_loop
+	# 1. Задержка кадра + пошаговый опрос клавиатуры (1 нажатие = 1 полоса)
+	v8 := 3
+	delay := v8
+	loop
+		# Проверяем, отпущены ли кнопки, чтобы сбросить блокировку залипания
+		v9 := 0
+		v0 := 5
+		if v0 key then v9 := 1
+		v0 := 2
+		if v0 key then v9 := 1
+		v0 := 8
+		if v0 key then v9 := 1
+		v0 := 0
+		if v0 key then v9 := 1
+
+		i := game_vars
+		#load v2          # v2 в памяти это key_lock (используем v0, v1, va)
+		# Аккуратнее: не затираем v1, v2 игрока! Читаем через v0:
+		i := key_lock_mem
+		load v0          # v0 = key_lock
+
+		if v9 == 0 begin
+			v0 := 0
+			i := key_lock_mem
+			save v0
+		else
+			if v0 == 0 begin
+				# Кнопка нажата впервые — двигаем на 1 ряд!
+				v0 := 5
+				if v0 key then move_player_up
+				v0 := 2
+				if v0 key then move_player_up
+				v0 := 8
+				if v0 key then move_player_down
+				v0 := 0
+				if v0 key then move_player_down
+
+				v0 := 1
+				i := key_lock_mem
+				save v0
+			end
+		end
+
+		v8 := delay
+		if v8 != 0 then
+	again
+
+	# 2. Перерисовываем игрока ТОЛЬКО если он сменил полосу
+	if v2 != vd begin
+		i := car_sprite
+		sprite v1 vd 6
+		sprite v1 v2 6
+		if vf != 0 then jump crash_sequence
+		vd := v2
+	end
+
+	# 3. Плавный сдвиг дороги
+	draw_road_delta
+	vc += 2
+	v0 := 7
+	vc &= v0
+
+	# 4. Двигаем Волну 1
+	if v3 == 0 begin
+		draw_wave1_full  # Стираем волну 1 на левом краю (XOR)
+		v3 := 56
+		add_point
+		spawn_wave1_lanes
+		draw_wave1_full  # Рисуем новую волну 1 справа
+	else
+		v3 += -2
+		move_wave1_delta
+		check_wave1_crash
+	end
+
+	# 5. Двигаем Волну 2
+	if vb != 0 begin
+		vb += -1
+		if vb == 0 begin
+			v5 := 56
+			spawn_wave2_lanes
+			draw_wave2_full
+		end
+	else
+		if v5 == 0 begin
+			draw_wave2_full
+			v5 := 56
+			add_point
+			spawn_wave2_lanes
+			draw_wave2_full
+		else
+			v5 += -2
+			move_wave2_delta
+			check_wave2_crash
+		end
+	end
+
+	jump game_loop
+
+# --- УПРАВЛЕНИЕ ИГРОКОМ ПО 3 ПОЛОСАМ (9, 16, 23) ---
+: move_player_up
+	if v2 == 16 begin
+		v2 := 9
+		return
+	end
+	if v2 == 23 then v2 := 16
+	return
+
+: move_player_down
+	if v2 == 16 begin
+		v2 := 23
+		return
+	end
+	if v2 == 9 then v2 := 16
+	return
+
+# --- ГЕНЕРАЦИЯ ПОЛОС ДЛЯ ВОЛНЫ (1 ИЛИ 2 МАШИНЫ) ---
+: spawn_wave1_lanes
+	v0 := random 7
+	# 0, 1, 2 -> только 1 машина (на 1, 2 или 3 полосе)
+	if v0 == 0 begin
+		v4 := 9
+		va := 0
+	end
+	if v0 == 1 begin
+		v4 := 16
+		va := 0
+	end
+	if v0 == 2 begin
+		v4 := 23
+		va := 0
+	end
+	# 3, 4, 5, 6, 7 -> сразу 2 машины (оставляя 1 полосу свободной)
+	if v0 == 3 begin
+		v4 := 9
+		va := 16
+	end
+	if v0 == 4 begin
+		v4 := 9
+		va := 23
+	end
+	if v0 == 5 begin
+		v4 := 16
+		va := 23
+	end
+	if v0 == 6 begin
+		v4 := 9
+		va := 23
+	end
+	if v0 == 7 begin
+		v4 := 16
+		va := 23
+	end
+	v0 := va
+	i := wave1_extra_y
+	save v0
+	return
+
+: spawn_wave2_lanes
+	v0 := random 7
+	if v0 == 0 begin
+		v6 := 9
+		va := 0
+	end
+	if v0 == 1 begin
+		v6 := 16
+		va := 0
+	end
+	if v0 == 2 begin
+		v6 := 23
+		va := 0
+	end
+	if v0 == 3 begin
+		v6 := 9
+		va := 16
+	end
+	if v0 == 4 begin
+		v6 := 9
+		va := 23
+	end
+	if v0 == 5 begin
+		v6 := 16
+		va := 23
+	end
+	if v0 == 6 begin
+		v6 := 9
+		va := 16
+	end
+	if v0 == 7 begin
+		v6 := 16
+		va := 23
+	end
+	v0 := va
+	i := wave2_extra_y
+	save v0
+	return
+
+# --- ОТРИСОВКА И СДВИГ ВОЛН (ZERO-FLICKER) ---
+: draw_wave1_full
+	i := car_sprite
+	sprite v3 v4 6
+	i := wave1_extra_y
+	load v0
+	if v0 != 0 begin
+		va := v0
+		i := car_sprite
+		sprite v3 va 6
+	end
+	return
+
+: draw_wave2_full
+	i := car_sprite
+	sprite v5 v6 6
+	i := wave2_extra_y
+	load v0
+	if v0 != 0 begin
+		va := v0
+		i := car_sprite
+		sprite v5 va 6
+	end
+	return
+
+: move_wave1_delta
+	# Основная машина волны 1
+	i := car_move_delta
+	sprite v3 v4 6
+	v9 := v3
+	v9 += 8
+	v0 := 63
+	if v9 <= v0 begin
+		i := tail_clear
+		sprite v9 v4 6
+	end
+
+	# Дополнительная машина волны 1 (если есть)
+	i := wave1_extra_y
+	load v0
+	if v0 != 0 begin
+		va := v0
+		i := car_move_delta
+		sprite v3 va 6
+		v9 := v3
+		v9 += 8
+		v0 := 63
+		if v9 <= v0 begin
+			i := tail_clear
+			sprite v9 va 6
+		end
+	end
+	return
+
+: move_wave2_delta
+	# Основная машина волны 2
+	i := car_move_delta
+	sprite v5 v6 6
+	v9 := v5
+	v9 += 8
+	v0 := 63
+	if v9 <= v0 begin
+		i := tail_clear
+		sprite v9 v6 6
+	end
+
+	# Дополнительная машина волны 2 (если есть)
+	i := wave2_extra_y
+	load v0
+	if v0 != 0 begin
+		va := v0
+		i := car_move_delta
+		sprite v5 va 6
+		v9 := v5
+		v9 += 8
+		v0 := 63
+		if v9 <= v0 begin
+			i := tail_clear
+			sprite v9 va 6
+		end
+	end
+	return
+
+# --- ПРОВЕРКА СТОЛКНОВЕНИЙ ---
+: check_wave1_crash
+	v0 := 11
+	if v3 <= v0 begin
+		if v4 == v2 then jump crash_sequence
+		i := wave1_extra_y
+		load v0
+		if v0 == v2 then jump crash_sequence
+	end
+	return
+
+: check_wave2_crash
+	v0 := 11
+	if v5 <= v0 begin
+		if v6 == v2 then jump crash_sequence
+		i := wave2_extra_y
+		load v0
+		if v0 == v2 then jump crash_sequence
+	end
+	return
+
+# --- СТАРТОВЫЙ ЭКРАН ---
+: title_screen
+	v9 := 25
+	va := 15
+	i := go_banner
+	sprite v9 va 7
+
+	v0 := key
+
+	i := go_banner
+	sprite v9 va 7
+	v0 := 4
+	buzzer := v0
+	return
+
+# --- НАЧИСЛЕНИЕ ОЧКОВ И ПРОВЕРКА РЕКОРДА ---
+: add_point
+	draw_score
+	v7 += 1
+	draw_score
+	buzzer_beep
+
+	if v7 > ve begin
+		draw_hiscore
+		ve := v7
+		draw_hiscore
+	end
+	return
+
+# --- АНИМАЦИЯ АВАРИИ ---
+: crash_sequence
+	v0 := 15
+	buzzer := v0
+
+	v8 := 6
+	loop
+		clear
+		draw_road_initial
+		draw_score
+		draw_trophy
+		draw_hiscore
+		draw_wave1_full
+		if vb == 0 then draw_wave2_full
+
+		v0 := 1
+		v0 &= v8
+		if v0 == 0 then i := boom1
+		if v0 != 0 then i := boom2
+		sprite v1 v2 7
+
+		v0 := 8
+		delay := v0
+		loop
+			v0 := delay
+			if v0 != 0 then
+		again
+
+		v8 += -1
+		if v8 != 0 then
+	again
+
+	jump main
+
+# --- ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ---
+: buzzer_beep
+	v0 := 2
+	buzzer := v0
+	return
+
+: draw_road_initial
+	i := road_frames
+	i += vc
+	v9 := 0
+	loop
+		va := 6      # Верхний отбойник (Y = 6..7)
+		sprite v9 va 2
+		va := 30     # Нижний отбойник (Y = 30..31)
+		sprite v9 va 2
+		v9 += 8
+		if v9 != 64 then
+	again
+	return
+
+: draw_road_delta
+	i := road_deltas
+	i += vc
+	v9 := 0
+	loop
+		va := 6
+		sprite v9 va 2
+		va := 30
+		sprite v9 va 2
+		v9 += 8
+		if v9 != 64 then
+	again
+	return
+
+: draw_score
+	i := player_backup
+	save v2
+
+	i := score_mem
+	bcd v7
+	load v2
+
+	v9 := v1
+	va := v2
+
+	i := hex v9
+	v9 := 2
+	v0 := 0
+	sprite v9 v0 5
+
+	i := hex va
+	v9 := 7
+	v0 := 0
+	sprite v9 v0 5
+
+	i := player_backup
+	load v2
+	return
+
+: draw_trophy
+	i := trophy_sprite
+	v9 := 46
+	v0 := 0
+	sprite v9 v0 5
+	return
+
+: draw_hiscore
+	i := player_backup
+	save v2
+
+	i := score_mem
+	bcd ve
+	load v2
+
+	v9 := v1
+	va := v2
+
+	i := hex v9
+	v9 := 53
+	v0 := 0
+	sprite v9 v0 5
+
+	i := hex va
+	v9 := 58
+	v0 := 0
+	sprite v9 v0 5
+
+	i := player_backup
+	load v2
+	return
+
+# --- ГРАФИКА (СПРАЙТЫ) ---
+: car_sprite
+	0b11001100
+	0b11001100
+	0b11111111
+	0b11111111
+	0b11001100
+	0b11001100
+
+: car_move_delta
+	0b11111111
+	0b11111111
+	0b11000000
+	0b11000000
+	0b11111111
+	0b11111111
+
+: tail_clear
+	0b00000000
+	0b00000000
+	0b11000000
+	0b11000000
+	0b00000000
+	0b00000000
+
+: trophy_sprite
+	0b11111000
+	0b11111000
+	0b01110000
+	0b00100000
+	0b01110000
+
+: go_banner
+	0b01100100
+	0b10001010
+	0b10101010
+	0b10101010
+	0b01100100
+	0b00000000
+	0b00011000
+
+: boom1
+	0b10010010
+	0b01011010
+	0b00111100
+	0b11100111
+	0b00111100
+	0b01011010
+	0b10010010
+
+: boom2
+	0b01001001
+	0b10100101
+	0b01011010
+	0b00111100
+	0b01011010
+	0b10100101
+	0b01001001
+
+: road_frames
+	0b11111000 0b11111000
+	0b11100011 0b11100011
+	0b10001111 0b10001111
+	0b00111110 0b00111110
+
+: road_deltas
+	0b00011011 0b00011011
+	0b01101100 0b01101100
+	0b10110001 0b10110001
+	0b11000110 0b11000110
+
+# Переменные состояния в памяти
+: game_vars
+: wave1_extra_y
+	0
+: wave2_extra_y
+	0
+: key_lock_mem
+	0
+
+: score_mem
+	0 0 0
+
+: player_backup
+	0 0 0
