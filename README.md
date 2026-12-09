@@ -2,6 +2,7 @@
 My CHIP-8 software and experiments. Alas, too late for octojams.
 
 # Common 
+* Classic Chip-8 only (at least for now)
 * Chip-8 keys are 123С/456D/789E/A0BF usually controls by keyboard 1234/QWER/ASDF/ZXCV
 * Controls with 5789 (keyboard WASD) if four directions present
 * Control with all 16 keys if 4x4 grid present
