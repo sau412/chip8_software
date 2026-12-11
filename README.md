@@ -19,6 +19,9 @@ My CHIP-8 software and experiments. Alas, too late for octojams.
 * Guess Morse code (by me) - hear morse code, press the correct key
 * Whack-a-mole (by me) - press a keys to get red of the moles
 * Magic ball (by gemini) - magic 8 ball simulator
+* Reaction speed test (by me) - check your reaction
+* Toggle puzzle (by me) - toggling one element also toggles line and row (full keypad controls)
+* Lights off (by me) - toggling one element also toggles nearby elements (full keypad controls)
 
 ## Utilites
 * Paint (by me) - paint images, 5789 move, 1234 - diffent brush width
