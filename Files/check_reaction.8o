@@ -1,0 +1,209 @@
+: main
+	draw_word
+	v0 := key
+: after_logo
+	init
+  loop
+    v0 := OCTO_KEY_1 if v0 key begin if va == 0 then vb := 1 end
+    v0 := OCTO_KEY_2 if v0 key begin if va == 1 then vb := 1 end
+    v0 := OCTO_KEY_3 if v0 key begin if va == 2 then vb := 1 end
+    v0 := OCTO_KEY_4 if v0 key begin if va == 3 then vb := 1 end
+    v0 := OCTO_KEY_Q if v0 key begin if va == 4 then vb := 1 end
+    v0 := OCTO_KEY_W if v0 key begin if va == 5 then vb := 1 end
+    v0 := OCTO_KEY_E if v0 key begin if va == 6 then vb := 1 end
+    v0 := OCTO_KEY_R if v0 key begin if va == 7 then vb := 1 end
+    v0 := OCTO_KEY_A if v0 key begin if va == 8 then vb := 1 end
+    v0 := OCTO_KEY_S if v0 key begin if va == 9 then vb := 1 end
+    v0 := OCTO_KEY_D if v0 key begin if va == 10 then vb := 1 end
+    v0 := OCTO_KEY_F if v0 key begin if va == 11 then vb := 1 end
+    v0 := OCTO_KEY_Z if v0 key begin if va == 12 then vb := 1 end
+    v0 := OCTO_KEY_X if v0 key begin if va == 13 then vb := 1 end
+    v0 := OCTO_KEY_C if v0 key begin if va == 14 then vb := 1 end
+    v0 := OCTO_KEY_V if v0 key begin if va == 15 then vb := 1 end
+
+		if vb == 1 begin
+			show_result
+			jump after_logo
+		end
+
+		ve += 1
+		if ve == 255 begin
+			message_end
+			jump after_logo
+		end
+
+		loop
+      vf := delay
+      if vf != 0 then
+    again
+    vf := 1
+    delay := vf
+		
+  again
+
+: init
+	clear
+	draw_empty
+	
+	va := random 0b00001111
+	v0 := va
+	v2 := 0b00000011
+	v0 &= v2
+	v1 := va
+	v1 >>= v1
+	v1 >>= v1
+	
+	v2 := 100
+	delay := v2
+	loop
+		v2 := delay
+		if v2 > 0 then	
+	again
+
+	v2 := random 0b00011111
+	delay := v2
+	loop
+		v2 := delay
+		if v2 > 0 then	
+	again
+	
+	draw_check
+	ve := 0
+	vb := 0
+;
+
+: show_result
+	clear
+	
+	draw_word
+	
+	v1 := 24
+	v2 := 18
+	v3 := 0
+	i := bcd_data
+	bcd ve
+
+	i := bcd_data
+	i += v3
+	load v0
+	i := hex v0
+	sprite v1 v2 5
+	v1 += 5
+	v3 += 1
+
+	i := bcd_data
+	i += v3
+	load v0
+	i := hex v0
+	sprite v1 v2 5
+	v1 += 5
+	v3 += 1
+
+	i := bcd_data
+	i += v3
+	load v0
+	i := hex v0
+	sprite v1 v2 5
+	v1 += 5
+	v3 += 1
+	
+	v2 := 100
+	delay := v2
+	loop
+		v2 := delay
+		if v2 > 0 then	
+	again
+
+	v0 := key
+;
+
+: message_end
+	clear
+	
+	v1 := 18
+	v2 := 8
+	v3 := 5
+	i := too_long
+	sprite v1 v2 5
+	v1 += 8
+	i += v3
+	sprite v1 v2 5
+	v1 += 8
+	i += v3
+	sprite v1 v2 5
+	v1 += 8
+	i += v3
+	sprite v1 v2 5
+	v1 += 8
+
+	v2 := 100
+	delay := v2
+	loop
+		v2 := delay
+		if v2 > 0 then	
+	again
+
+	v0 := key
+;
+
+: draw_check
+	v0 <<= v0
+	v0 <<= v0
+	v0 <<= v0
+	v0 += 16
+	v1 <<= v1
+	v1 <<= v1
+	v1 <<= v1
+	i := check
+	sprite v0 v1 8
+;
+
+: draw_empty
+	v1 := 0
+	loop
+		v0 := 16
+		loop
+			i := empty
+			sprite v0 v1 8
+			v0 += 8
+			if v0 < 48 then
+		again
+		v1 += 8
+		if v1 < 32 then
+	again
+;
+
+: draw_word
+	v1 := 16
+	v2 := 8
+	v3 := 5
+	i := reaction_data
+	sprite v1 v2 5
+	v1 += 8
+	i += v3
+	sprite v1 v2 5
+	v1 += 8
+	i += v3
+	sprite v1 v2 5
+	v1 += 8
+	i += v3
+	sprite v1 v2 5
+	v1 += 8
+;
+
+: empty
+	0xAA 0x01 0x80 0x01 0x80 0x01 0x80 0x55 
+: check
+  0x00 0x7E 0x7E 0x7E 0x7E 0x7E 0x7E 0x00 
+: bcd_data
+	0x00 0x00 0x00
+: reaction_data
+	0xCE 0xA8 0xCC 0xA8 0xAE 
+	0x46 0xA8 0xA8 0xE8 0xA6 
+	0xEE 0x44 0x44 0x44 0x4E 
+	0x4C 0xAA 0xAA 0xAA 0x4A 
+: too_long
+	0xE4 0x4A 0x4A 0x4A 0x44 
+	0x44 0xA4 0xA4 0xA4 0x47 
+	0x26 0x55 0x55 0x55 0x25 
+	0x30 0x40 0x50 0x50 0x30 

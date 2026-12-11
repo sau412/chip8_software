@@ -1,0 +1,305 @@
+:alias px v8
+:alias py v9
+:alias level va
+:alias step vb
+
+: main
+	level := 1
+: restart
+	clear
+	step := 0
+	py := 0
+	loop
+		px := 0
+		loop
+			# Обнуляем поле
+			i := field
+			v1 := py
+			v1 <<= v1
+			v1 <<= v1
+			i += v1
+			i += px
+			v0 := 0
+			save v0
+			
+			# Рисуем кружок
+			i := tile_off
+			v1 := px
+			v1 <<= v1
+			v1 <<= v1
+			v1 <<= v1
+			v1 += 16
+			v2 := py
+			v2 <<= v2
+			v2 <<= v2
+			v2 <<= v2
+			sprite v1 v2 8
+
+			px += 1
+			if px < 4 then
+		again
+		py += 1
+		if py < 4 then
+	again
+	
+	# Делаем переключения по уровню
+	v7 := 0
+	loop
+		px := random 0b00000011
+		py := random 0b00000011
+		toggle
+		v7 += 1
+		if v7 < level then
+	again
+	
+	# Показываем уровень и число переключений
+	step_title
+	show_step
+	level_title
+	show_level
+	
+  loop
+    v0 := OCTO_KEY_1 if v0 key begin px := 0 py := 0 toggle_step end
+    v0 := OCTO_KEY_2 if v0 key begin px := 1 py := 0 toggle_step end
+    v0 := OCTO_KEY_3 if v0 key begin px := 2 py := 0 toggle_step end
+    v0 := OCTO_KEY_4 if v0 key begin px := 3 py := 0 toggle_step end
+    v0 := OCTO_KEY_Q if v0 key begin px := 0 py := 1 toggle_step end
+    v0 := OCTO_KEY_W if v0 key begin px := 1 py := 1 toggle_step end
+    v0 := OCTO_KEY_E if v0 key begin px := 2 py := 1 toggle_step end
+    v0 := OCTO_KEY_R if v0 key begin px := 3 py := 1 toggle_step end
+    v0 := OCTO_KEY_A if v0 key begin px := 0 py := 2 toggle_step end
+    v0 := OCTO_KEY_S if v0 key begin px := 1 py := 2 toggle_step end
+    v0 := OCTO_KEY_D if v0 key begin px := 2 py := 2 toggle_step end
+    v0 := OCTO_KEY_F if v0 key begin px := 3 py := 2 toggle_step end
+    v0 := OCTO_KEY_Z if v0 key begin px := 0 py := 3 toggle_step end
+    v0 := OCTO_KEY_X if v0 key begin px := 1 py := 3 toggle_step end
+    v0 := OCTO_KEY_C if v0 key begin px := 2 py := 3 toggle_step end
+    v0 := OCTO_KEY_V if v0 key begin px := 3 py := 3 toggle_step end
+		
+		check_win
+		
+		if ve == 0 begin
+			clear
+			
+			next_level_image
+
+			v0 := 60
+			delay := v0
+			loop
+    	  vf := delay
+  	    if vf != 0 then
+	    again
+
+			v0 := key
+			wait_release
+
+			level += 1
+
+			jump restart
+		end
+  again
+
+: wait_release
+  loop
+		v1 := 0
+    v0 := OCTO_KEY_1 if v0 key then v1 += 1
+    v0 := OCTO_KEY_2 if v0 key then v1 += 1
+    v0 := OCTO_KEY_3 if v0 key then v1 += 1
+    v0 := OCTO_KEY_4 if v0 key then v1 += 1
+    v0 := OCTO_KEY_Q if v0 key then v1 += 1
+    v0 := OCTO_KEY_W if v0 key then v1 += 1
+    v0 := OCTO_KEY_E if v0 key then v1 += 1
+    v0 := OCTO_KEY_R if v0 key then v1 += 1
+    v0 := OCTO_KEY_A if v0 key then v1 += 1
+    v0 := OCTO_KEY_S if v0 key then v1 += 1
+    v0 := OCTO_KEY_D if v0 key then v1 += 1
+    v0 := OCTO_KEY_F if v0 key then v1 += 1
+    v0 := OCTO_KEY_Z if v0 key then v1 += 1
+    v0 := OCTO_KEY_X if v0 key then v1 += 1
+    v0 := OCTO_KEY_C if v0 key then v1 += 1
+    v0 := OCTO_KEY_V if v0 key then v1 += 1
+		if v1 > 0 then
+  again
+;
+
+: toggle_step
+	toggle
+	inc_step
+	wait_release
+;
+
+: toggle
+	v1 := px
+	v2 := py
+	toggle_one
+	if px > 0 begin
+		v1 := px
+		v2 := py
+		v1 -= 1
+		toggle_one
+	end
+	if py > 0 begin
+		v1 := px
+		v2 := py
+		v2 -= 1
+		toggle_one
+	end
+	if px < 3 begin
+		v1 := px
+		v2 := py
+		v1 += 1
+		toggle_one
+	end
+	if py < 3 begin
+		v1 := px
+		v2 := py
+		v2 += 1
+		toggle_one
+	end
+;
+
+# v1 координата x
+# v2 координата y
+: toggle_one
+	v2 <<= v2
+	v2 <<= v2
+	i := field
+	i += v1
+	i += v2
+	load v0
+	if v0 == 0 begin
+		v0 := 1
+	else
+		v0 := 0
+	end
+	i := field
+	i += v1
+	i += v2
+	save v0
+	v1 <<= v1
+	v1 <<= v1
+	v1 <<= v1
+	v1 += 16
+	v2 <<= v2
+	i := tile_on
+	sprite v1 v2 8
+;
+
+: check_win
+	ve := 0
+	v1 := 0
+	loop
+		i := field
+		i += v1
+		load v0
+		ve += v0
+		v1 += 1
+		if v1 < 16 then
+	again
+;
+
+: next_level_image
+	v0 := 0
+	v1 := 0
+	v2 := 14
+	v3 := 12
+	loop
+		i := next_level_image_data
+		i += v0
+		sprite v2 v3 5
+		v0 += 5		
+		v1 += 1
+		v2 += 8
+		if v1 < 5 then
+	again
+;
+
+: inc_step
+	show_step
+	step += 1
+	show_step
+;
+
+: show_step
+	v3 := 1
+	v4 := 17
+	i := bcd_data
+	bcd step
+	load v2
+	i := hex v0
+	sprite v3 v4 5
+	v3 += 5
+	i := hex v1
+	sprite v3 v4 5
+	v3 += 5
+	i := hex v2
+	sprite v3 v4 5
+;
+
+: show_level
+	v3 := 49
+	v4 := 17
+	i := bcd_data
+	bcd level
+	load v2
+	i := hex v0
+	sprite v3 v4 5
+	v3 += 5
+	i := hex v1
+	sprite v3 v4 5
+	v3 += 5
+	i := hex v2
+	sprite v3 v4 5
+;
+
+: step_title
+	v0 := 2
+	v1 := 11
+	i := step_title_data
+	sprite v0 v1 5
+	v2 := 5
+	i += v2
+	v0 += 8
+	sprite v0 v1 5
+;
+
+: level_title
+	v0 := 50
+	v1 := 11
+	i := level_title_data
+	sprite v0 v1 5
+	v2 := 5
+	i += v2
+	v0 += 8
+	sprite v0 v1 5
+;
+
+: field
+  0x00 0x00 0x00 0x00
+	0x00 0x00 0x00 0x00
+	0x00 0x00 0x00 0x00
+	0x00 0x00 0x00 0x00
+	
+: tile_off
+  0x00 0x3C 0x42 0x42 0x42 0x42 0x3C 0x00
+
+: tile_on
+  0x00 0x00 0x3C 0x3C 0x3C 0x3C 0x00 0x00
+
+: next_level_image_data
+	0xCE 0xA8 0xAC 0xA8 0xAE 
+	0xAE 0xA4 0x44 0xA4 0xA4 
+	0x47 0x44 0x46 0x44 0x77 
+	0x57 0x54 0x56 0x54 0x27 
+	0x40 0x40 0x40 0x40 0x70 
+
+: level_title_data
+	0x8A 0x8A 0x8A 0x8A 0xE4 
+	0x80 0x80 0x80 0x80 0xE0 
+
+: step_title_data
+	0x6E 0x84 0x44 0x24 0xC4 
+	0xC0 0xA0 0xC0 0x80 0x80 
+
+: bcd_data
+ 	0x00 0x00 0x00
