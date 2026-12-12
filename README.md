@@ -22,6 +22,8 @@ My CHIP-8 software and experiments. Alas, too late for octojams.
 * Reaction speed test (by me) - check your reaction
 * Toggle puzzle (by me) - toggling one element also toggles line and row (full keypad controls)
 * Lights off (by me) - toggling one element also toggles nearby elements (full keypad controls)
+* Knight move - pass all 64 squares of a chessboard with a knight (23 up, 47 left, 0B down, DE right, F restart)
+* Eight queens - set eight queens on a chessboard without threats each other (5789 controls, F restart)
 
 ## Utilites
 * Paint (by me) - paint images, 5789 move, 1234 - diffent brush width
