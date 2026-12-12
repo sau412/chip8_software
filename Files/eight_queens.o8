@@ -1,0 +1,346 @@
+:alias px va
+:alias py vb
+:alias dx vc
+:alias dy vd
+:alias steps v9
+
+: main
+	clear
+	v1 := 0
+	loop
+		i := chessboard
+		i += v1
+		v0 := 0
+		save v0
+		v1 += 1
+		if v1 < 64 then
+	again
+	
+	steps := 0
+	i := board_element
+	py := 0
+	loop
+		px := 8
+		loop
+			sprite px py 8
+			px += 8
+			if px < 40 then
+		again
+		py += 8
+		if py < 32 then
+	again
+	
+	px := random 0b00000111
+	py := random 0b00000111
+	px <<= px
+	px <<= px
+	px += 8
+	py <<= py
+	py <<= py
+	big_queen
+	draw_cursor
+	show_steps
+	
+  loop
+		dx := 0
+		dy := 0
+    v0 := OCTO_KEY_W if v0 key begin dy -= 4 end
+    v0 := OCTO_KEY_A if v0 key begin dx -= 4 end
+    v0 := OCTO_KEY_S if v0 key begin dy += 4 end
+    v0 := OCTO_KEY_D if v0 key begin dx += 4 end
+    v0 := OCTO_KEY_V if v0 key then jump main
+    v0 := OCTO_KEY_1 if v0 key begin
+			# Ставим ферзя
+			is_marked
+			if ve == 0 begin
+				dx := px
+				dy := py
+				v3 := 0
+				px := 8
+				loop
+					is_marked
+					i := attacked
+					if ve == 0 then sprite px py 4
+					set_mark
+					px += 4
+					v3 += 1
+					if v3 < 8 then
+				again
+				
+				v3 := 0
+				px := dx
+				py := 0
+				loop
+					is_marked
+					i := attacked
+					if ve == 0 then sprite px py 4
+					set_mark
+					py += 4
+					v3 += 1
+					if v3 < 8 then
+				again
+				
+				v3 := 0
+				px := dx
+				py := dy
+				loop
+					px += 4
+					py += 4
+					if px >= 40 then jump stop_diag_1
+					if py >= 32 then jump stop_diag_1
+					is_marked
+					i := attacked
+					if ve == 0 then sprite px py 4
+					set_mark
+					v3 += 1
+					if v3 < 8 then
+				again
+				: stop_diag_1
+
+				v3 := 0
+				px := dx
+				py := dy
+				loop
+					px -= 4
+					py += 4
+					if px < 8 then jump stop_diag_2
+					if py >= 32 then jump stop_diag_2
+					is_marked
+					i := attacked
+					if ve == 0 then sprite px py 4
+					set_mark
+					v3 += 1
+					if v3 < 8 then
+				again
+				: stop_diag_2
+
+				v3 := 0
+				px := dx
+				py := dy
+				loop
+					px -= 4
+					py -= 4
+					if px < 8 then jump stop_diag_3
+					if py >= 32 then jump stop_diag_3
+					is_marked
+					i := attacked
+					if ve == 0 then sprite px py 4
+					set_mark
+					v3 += 1
+					if v3 < 8 then
+				again
+				: stop_diag_3
+
+				v3 := 0
+				px := dx
+				py := dy
+				loop
+					px += 4
+					py -= 4
+					if px >= 40 then jump stop_diag_4
+					if py >= 32 then jump stop_diag_4
+					is_marked
+					i := attacked
+					if ve == 0 then sprite px py 4
+					set_mark
+					v3 += 1
+					if v3 < 8 then
+				again
+				: stop_diag_4
+
+				px := dx
+				py := dy
+				dx := 0
+				dy := 0
+				i := attacked
+				sprite px py 4
+				i := queen
+				sprite px py 4
+				show_steps
+				steps += 1
+				show_steps
+				wait_release
+
+				if steps == 8 begin
+					clear
+					win_image
+					v0 := key
+					jump main
+				end
+			end
+		end
+		
+		if dx > 0 begin
+			v0 := px
+			v0 += dx
+			if v0 < 8 begin
+				jump no_move
+			end
+			if v0 >= 40 begin
+				jump no_move
+			end
+		end
+
+		if dy > 0 begin
+			v0 := py
+			v0 += dy
+			if v0 >= 32 begin
+				jump no_move
+			end
+		end
+
+		v0 := 0
+		v0 |= dx
+		v0 |= dy
+		if v0 != 0 begin
+			draw_cursor
+			px += dx
+			py += dy
+			draw_cursor
+			wait_release
+		end
+	
+		: no_move
+  again
+
+: wait_release
+  loop
+		v1 := 0
+    v0 := OCTO_KEY_1 if v0 key then v1 += 1
+    v0 := OCTO_KEY_2 if v0 key then v1 += 1
+    v0 := OCTO_KEY_3 if v0 key then v1 += 1
+    v0 := OCTO_KEY_4 if v0 key then v1 += 1
+    v0 := OCTO_KEY_Q if v0 key then v1 += 1
+    v0 := OCTO_KEY_W if v0 key then v1 += 1
+    v0 := OCTO_KEY_E if v0 key then v1 += 1
+    v0 := OCTO_KEY_R if v0 key then v1 += 1
+    v0 := OCTO_KEY_A if v0 key then v1 += 1
+    v0 := OCTO_KEY_S if v0 key then v1 += 1
+    v0 := OCTO_KEY_D if v0 key then v1 += 1
+    v0 := OCTO_KEY_F if v0 key then v1 += 1
+    v0 := OCTO_KEY_Z if v0 key then v1 += 1
+    v0 := OCTO_KEY_X if v0 key then v1 += 1
+    v0 := OCTO_KEY_C if v0 key then v1 += 1
+    v0 := OCTO_KEY_V if v0 key then v1 += 1
+		if v1 > 0 then
+  again
+;
+
+: draw_cursor
+	i := cursor
+  sprite px py 4
+;
+
+: set_mark
+	v1 := px
+	v1 -= 8
+	v1 >>= v1
+	v1 >>= v1
+	v2 := py
+	v2 <<= v2
+	i := chessboard
+	i += v1
+	i += v2
+	v0 := 255
+	save v0
+;
+
+: is_marked
+	ve := 0
+	v1 := px
+	v1 -= 8
+	v1 >>= v1
+	v1 >>= v1
+	v2 := py
+	v2 <<= v2
+	i := chessboard
+	i += v1
+	i += v2
+	load v0
+	ve := v0
+;
+
+: show_steps
+	i := bcd_data
+	bcd steps
+	load v2
+	i := hex v1
+	v3 := 48
+	v4 := 20
+	sprite v3 v4 5
+	i := hex v2
+	v3 += 5
+	sprite v3 v4 5
+;
+
+: win_image
+	v0 := 0
+	v1 := 0
+	v2 := 20
+	v3 := 20
+	loop
+		i := win_image_data
+		i += v0
+		sprite v2 v3 5
+		v0 += 5
+		v1 += 1
+		v2 += 8
+		if v1 < 3 then
+	again
+
+	i := big_queen_data
+	v0 := 24
+	v1 := 4
+	sprite v0 v1 15
+	v2 := 15
+	i += v2
+	v0 += 8
+	sprite v0 v1 15
+;
+
+: big_queen
+	i := big_queen_data
+	v0 := 44
+	v1 := 4
+	sprite v0 v1 15
+	v2 := 15
+	i += v2
+	v0 += 8
+	sprite v0 v1 15
+;
+
+: win_image_data
+	0xA4 0xAA 0x4A 0x4A 0x44 
+	0xA5 0xA5 0xA5 0xA5 0x42 
+  0x56 0x55 0x55 0x55 0x95
+	
+: bcd_data
+	0x00 0x00 0x00
+
+: board_element
+	0xF0 0xF0 0xF0 0xF0 0x0F 0x0F 0x0F 0x0F 
+
+: cursor
+	0x90 0x00 0x00 0x90 
+
+: queen
+	0x00 0x60 0x60 0x00 
+
+: big_queen_data
+  0x44 0x66 0x26 0x1D 0x1D 0x0F 0x07 0x03 0x03 0x07 0x07 0x0F 0x1F 0x3F 0x7F
+  0x22 0x66 0x64 0xBC 0xB8 0xF0 0xE0 0xC0 0xC0 0xE0 0xE0 0xF0 0xF8 0xFC 0xFE
+
+: attacked
+	0x00 0x20 0x40 0x00 
+
+# 64 bytes is easies than 64 bits
+: chessboard
+ 	0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00
+ 	0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00
+ 	0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00
+ 	0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00
+ 	0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00
+ 	0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00
+ 	0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00
+ 	0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00
+	

@@ -1,0 +1,248 @@
+:alias px va
+:alias py vb
+:alias dx vc
+:alias dy vd
+:alias steps v9
+
+: main
+	clear
+	v1 := 0
+	loop
+		i := chessboard
+		i += v1
+		v0 := 0
+		save v0
+		v1 += 1
+		if v1 < 64 then
+	again
+	
+	steps := 1
+	i := board_element
+	py := 0
+	loop
+		px := 8
+		loop
+			sprite px py 8
+			px += 8
+			if px < 40 then
+		again
+		py += 8
+		if py < 32 then
+	again
+	
+	px := random 0b00000111
+	py := random 0b00000111
+	px <<= px
+	px <<= px
+	px += 8
+	py <<= py
+	py <<= py
+	big_knight
+	draw_knight
+	show_steps
+	
+  loop
+		dx := 0
+		dy := 0
+    v0 := OCTO_KEY_2 if v0 key begin dx -= 4 dy -= 8 end
+    v0 := OCTO_KEY_3 if v0 key begin dx += 4 dy -= 8 end
+    v0 := OCTO_KEY_R if v0 key begin dx += 8 dy -= 4 end
+    v0 := OCTO_KEY_F if v0 key begin dx += 8 dy += 4 end
+    v0 := OCTO_KEY_X if v0 key begin dx -= 4 dy += 8 end
+    v0 := OCTO_KEY_C if v0 key begin dx += 4 dy += 8 end
+    v0 := OCTO_KEY_Q if v0 key begin dx -= 8 dy -= 4 end
+    v0 := OCTO_KEY_A if v0 key begin dx -= 8 dy += 4 end
+		v0 := OCTO_KEY_V if v0 key then jump main
+		
+		if dx > 0 begin
+			v0 := px
+			v0 += dx
+			if v0 < 8 begin
+				dx := 0
+				dy := 0
+				jump no_move
+			end
+			if v0 >= 40 begin
+				dx := 0
+				dy := 0
+				jump no_move
+			end
+			v0 := py
+			v0 += dy
+			if v0 >= 32 begin
+				dx := 0
+				dy := 0
+				jump no_move
+			end
+			
+			set_mark
+			draw_trail
+			px += dx
+			py += dy
+			is_marked
+			if ve > 0 begin
+				px -= dx
+				py -= dy
+				draw_trail
+				jump no_move
+			end
+			set_mark
+			draw_knight
+			show_steps
+			steps += 1
+			show_steps
+			wait_release
+			
+			if steps == 64 begin
+				clear
+				win_image
+				v0 := key
+				jump main
+			end
+		end
+		: no_move
+  again
+
+: wait_release
+  loop
+		v1 := 0
+    v0 := OCTO_KEY_1 if v0 key then v1 += 1
+    v0 := OCTO_KEY_2 if v0 key then v1 += 1
+    v0 := OCTO_KEY_3 if v0 key then v1 += 1
+    v0 := OCTO_KEY_4 if v0 key then v1 += 1
+    v0 := OCTO_KEY_Q if v0 key then v1 += 1
+    v0 := OCTO_KEY_W if v0 key then v1 += 1
+    v0 := OCTO_KEY_E if v0 key then v1 += 1
+    v0 := OCTO_KEY_R if v0 key then v1 += 1
+    v0 := OCTO_KEY_A if v0 key then v1 += 1
+    v0 := OCTO_KEY_S if v0 key then v1 += 1
+    v0 := OCTO_KEY_D if v0 key then v1 += 1
+    v0 := OCTO_KEY_F if v0 key then v1 += 1
+    v0 := OCTO_KEY_Z if v0 key then v1 += 1
+    v0 := OCTO_KEY_X if v0 key then v1 += 1
+    v0 := OCTO_KEY_C if v0 key then v1 += 1
+    v0 := OCTO_KEY_V if v0 key then v1 += 1
+		if v1 > 0 then
+  again
+;
+
+: draw_knight
+	i := knight
+  sprite px py 4
+;
+
+: draw_trail
+	i := visited
+	sprite px py 4
+;
+
+: set_mark
+	v1 := px
+	v1 -= 8
+	v1 >>= v1
+	v1 >>= v1
+	v2 := py
+	v2 <<= v2
+	i := chessboard
+	i += v1
+	i += v2
+	v0 := 255
+	save v0
+;
+
+: is_marked
+	ve := 0
+	v1 := px
+	v1 -= 8
+	v1 >>= v1
+	v1 >>= v1
+	v2 := py
+	v2 <<= v2
+	i := chessboard
+	i += v1
+	i += v2
+	load v0
+	ve := v0
+;
+
+: show_steps
+	i := bcd_data
+	bcd steps
+	load v2
+	i := hex v1
+	v3 := 48
+	v4 := 20
+	sprite v3 v4 5
+	i := hex v2
+	v3 += 5
+	sprite v3 v4 5
+;
+
+: win_image
+	v0 := 0
+	v1 := 0
+	v2 := 20
+	v3 := 20
+	loop
+		i := win_image_data
+		i += v0
+		sprite v2 v3 5
+		v0 += 5
+		v1 += 1
+		v2 += 8
+		if v1 < 3 then
+	again
+
+	i := big_knight_data
+	v0 := 24
+	v1 := 4
+	sprite v0 v1 15
+	v2 := 15
+	i += v2
+	v0 += 8
+	sprite v0 v1 15
+;
+
+: big_knight
+	i := big_knight_data
+	v0 := 44
+	v1 := 4
+	sprite v0 v1 15
+	v2 := 15
+	i += v2
+	v0 += 8
+	sprite v0 v1 15
+;
+
+: win_image_data
+	0xA4 0xAA 0x4A 0x4A 0x44 
+	0xA5 0xA5 0xA5 0xA5 0x42 
+  0x56 0x55 0x55 0x55 0x95
+	
+: bcd_data
+	0x00 0x00 0x00
+
+: board_element
+	0xF0 0xF0 0xF0 0xF0 0x0F 0x0F 0x0F 0x0F 
+
+: knight
+	0x00 0x60 0x60 0x00
+
+: big_knight_data
+	0x03 0x07 0x0F 0x1F 0x3B 0x7F 0xFF 0xF3 0x03 0x07 0x0F 0x0F 0x1F 0x3F 0x7F
+	0x00 0x80 0xE0 0xF0 0xF8 0xF8 0xF8 0xF8 0xF0 0xF0 0xF0 0xF8 0xF8 0xFC 0xFE
+
+: visited
+	0x00 0x20 0x40 0x00 
+
+# 64 bytes is easies than 64 bits
+: chessboard
+ 	0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00
+ 	0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00
+ 	0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00
+ 	0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00
+ 	0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00
+ 	0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00
+ 	0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00
+ 	0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00
+	
