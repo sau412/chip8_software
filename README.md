@@ -11,25 +11,25 @@ My CHIP-8 software and experiments. Alas, too late for octojams.
 
 # Short description
 ## Games
-* Slot machine (by me) - press any key to stop, different results present. Try to catch jackpot
-* Slot machine (by gemini) - same, but with scoring
-* Racing (by gemini) - like brick game racing, but horizontal, 5 up, 8 down
-* Tetris (by claude) - classic tetris (5789 controls)
-* Pentix (by claude) - tetris with pentamino figures (5789 controls)
-* Guess Morse code (by me) - hear morse code, press the correct key
-* Whack-a-mole (by me) - press a keys to get red of the moles
-* Magic ball (by gemini) - magic 8 ball simulator
-* Reaction speed test (by me) - check your reaction
-* Toggle puzzle (by me) - toggling one element also toggles line and row (full keypad controls)
-* Lights off (by me) - toggling one element also toggles nearby elements (full keypad controls)
-* Knight move - pass all 64 squares of a chessboard with a knight (23 up, 47 left, 0B down, DE right, F restart)
-* Eight queens - set eight queens on a chessboard without threats each other (5789 controls, F restart)
+* Slot machine (by me) - press any key to stop, different results present. Try to catch jackpot [Octo](https://johnearnest.github.io/Octo/index.html?key=ztFXGA0B)
+* Slot machine (by gemini) - same, but with scoring [Octo](https://johnearnest.github.io/Octo/index.html?key=Y6d_39yS)
+* Racing (by gemini) - like brick game racing, but horizontal, 5 up, 8 down [Octo](https://johnearnest.github.io/Octo/index.html?key=9QOrdReG)
+* Tetris (by claude) - classic tetris (5789 controls) [Octo](https://johnearnest.github.io/Octo/index.html?key=T8OgXZ4r)
+* Pentix (by claude) - tetris with pentamino figures (5789 controls) [Octo](https://johnearnest.github.io/Octo/index.html?key=QwP3stli)
+* Guess Morse code (by me) - hear morse code, press the correct key [Octo](https://johnearnest.github.io/Octo/index.html?key=y2dR_mVz)
+* Whack-a-mole (by me) - press a keys to get red of the moles [Octo](https://johnearnest.github.io/Octo/index.html?key=JYwFY9X5)
+* Magic ball (by gemini) - magic 8 ball simulator [Octo](https://johnearnest.github.io/Octo/index.html?key=WziXYO6q)
+* Reaction speed test (by me) - check your reaction [Octo](https://johnearnest.github.io/Octo/index.html?key=AkE6weD9)
+* Toggle puzzle (by me) - toggling one element also toggles line and row (full keypad controls) [Octo](https://johnearnest.github.io/Octo/index.html?key=eLXEpLOl)
+* Lights out (by me) - toggling one element also toggles nearby elements (full keypad controls) [Octo](https://johnearnest.github.io/Octo/index.html?key=HK88a2EG)
+* Knight move - pass all 64 squares of a chessboard with a knight (23 up, 47 left, 0B down, DE right, F restart) [Octo](https://johnearnest.github.io/Octo/index.html?key=MfI7Hzh1)
+* Eight queens - set eight queens on a chessboard without threats each other (5789 controls, F restart) [Octo](https://johnearnest.github.io/Octo/index.html?key=rDh6tpvo)
 
 ## Utilites
-* Paint (by me) - paint images, 5789 move, 1234 - diffent brush width
-* Life (by me) - life cellular automaton (rule B3/S23). Better with 1000 instructions per frame
-* Morse keyboard (by me) - beep morse code of the key
-* Counter (by me) - count any key presses, V to reset. Counts up to 25599
+* Paint (by me) - paint images, 5789 move, 1234 - diffent brush width [Octo](https://johnearnest.github.io/Octo/index.html?key=vuEWr84X)
+* Life (by me) - life cellular automaton (rule B3/S23). Better with 1000 instructions per frame [Octo](https://johnearnest.github.io/Octo/index.html?key=1gBLQb4m)
+* Morse keyboard (by me) - beep morse code of the key [Octo](https://johnearnest.github.io/Octo/index.html?key=qSYnSAKt)
+* Counter (by me) - count any key presses, V to reset. Counts up to 25599 [Octo](https://johnearnest.github.io/Octo/index.html?key=W-fLNvRE)
 
 ## Demos
-* Static noise (by me) - static noise like on analog TV
+* Static noise (by me) - static noise like on analog TV [Octo](https://johnearnest.github.io/Octo/index.html?key=EJlEFkDH)
