@@ -33,3 +33,6 @@ My CHIP-8 software and experiments. Alas, too late for octojams.
 
 ## Demos
 * Static noise (by me) - static noise like on analog TV [Octo](https://johnearnest.github.io/Octo/index.html?key=EJlEFkDH)
+
+## Counter
+![Counter](https://arikado.xyz/counter/?site=github_chip8)
